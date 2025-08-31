@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>InvestaFlow - Tu Plataforma de Inversión</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #1a202c;
+            color: #e2e8f0;
+        }
+
+        .crypto-animation {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            z-index: -1;
+            opacity: 0.1;
+        }
+
+        .crypto-item {
+            position: absolute;
+            font-size: 2.5rem;
+            animation: moveHorizontal 15s linear infinite;
+        }
+
+        .crypto-item:nth-child(1) { top: 10%; left: 0%; animation-delay: 0s; }
+        .crypto-item:nth-child(2) { top: 25%; left: 20%; animation-delay: 3s; }
+        .crypto-item:nth-child(3) { top: 40%; left: 40%; animation-delay: 6s; }
+        .crypto-item:nth-child(4) { top: 55%; left: 60%; animation-delay: 9s; }
+        .crypto-item:nth-child(5) { top: 70%; left: 80%; animation-delay: 12s; }
+        .crypto-item:nth-child(6) { top: 85%; left: 5%; animation-delay: 15s; }
+        .crypto-item:nth-child(7) { top: 20%; left: 50%; animation-delay: 8s; }
+
+        @keyframes moveHorizontal {
+            0% { transform: translateX(-100vw); }
+            100% { transform: translateX(200vw); }
+        }
+
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .card {
+            background-color: #2d3748;
+            border-radius: 1rem;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1), 0 1px 3px rgba(0, 0, 0, 0.08);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .btn {
+            @apply px-4 py-2 rounded-lg font-semibold text-white transition-colors duration-200;
+        }
+
+        .btn-primary {
+            @apply bg-indigo-600 hover:bg-indigo-700;
+        }
+
+        .btn-secondary {
+            @apply bg-gray-600 hover:bg-gray-700;
+        }
+
+        .input {
+            @apply w-full px-4 py-2 bg-gray-700 text-white rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500;
+        }
+    </style>
+</head>
+<body class="bg-gray-900 text-gray-200 flex items-center justify-center min-h-screen">
+
+    <!-- Animación de criptoactivos en el fondo -->
+    <div class="crypto-animation">
+        <div class="crypto-item">🚀</div>
+        <div class="crypto-item">📈</div>
+        <div class="crypto-item">💎</div>
+        <div class="crypto-item">🪙</div>
+        <div class="crypto-item">💰</div>
+        <div class="crypto-item">₿</div>
+        <div class="crypto-item">Ξ</div>
+    </div>
+
+    <!-- Contenedor principal de la aplicación -->
+    <div id="app-container" class="w-full max-w-xl mx-auto p-4 md:p-8 relative z-10">
+        
+        <!-- Título principal de la aplicación -->
+        <h1 class="text-5xl font-extrabold text-center text-white mb-8 drop-shadow-md">InvestaFlow</h1>
+
+        <!-- Mensajes de la aplicación -->
+        <div id="message-modal" class="modal-overlay hidden">
+            <div class="card p-6 w-full max-w-sm text-center">
+                <h3 id="message-title" class="text-xl font-bold mb-4"></h3>
+                <p id="message-text" class="mb-6"></p>
+                <button onclick="hideMessageModal()" class="btn btn-primary w-full">Aceptar</button>
+            </div>
+        </div>
+
+        <!-- Vista de Autenticación (Login / Registro) -->
+        <div id="auth-view" class="card p-8 w-full max-w-lg mx-auto">
+            <p class="text-lg text-center mb-6">Inicia Sesión o Regístrate</p>
+            <div id="login-form-container">
+                <form id="login-form">
+                    <div class="mb-4">
+                        <label class="block text-sm font-medium mb-1" for="login-email">Correo Electrónico</label>
+                        <input class="input" id="login-email" type="email" placeholder="correo@ejemplo.com" required>
+                    </div>
+                    <div class="mb-4">
+                        <label class="block text-sm font-medium mb-1" for="login-password">Contraseña</label>
+                        <input class="input" id="login-password" type="password" placeholder="••••••••" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-full mb-4">Iniciar Sesión</button>
+                    <a id="forgot-password-link" href="#" class="block text-center text-sm text-gray-400 hover:underline">¿Olvidaste tu contraseña?</a>
+                </form>
+            </div>
+            <div id="register-form-container" class="hidden">
+                <form id="register-form">
+                    <div class="mb-4">
+                        <label class="block text-sm font-medium mb-1" for="register-email">Correo Electrónico</label>
+                        <input class="input" id="register-email" type="email" placeholder="correo@ejemplo.com" required>
+                    </div>
+                    <div class="mb-4">
+                        <label class="block text-sm font-medium mb-1" for="register-password">Contraseña</label>
+                        <input class="input" id="register-password" type="password" placeholder="••••••••" required>
+                    </div>
+                    <div class="mb-4">
+                        <label class="block text-sm font-medium mb-1" for="register-phone">Número de Teléfono</label>
+                        <input class="input" id="register-phone" type="tel" placeholder="+57 300 123 4567" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-full mb-4">Registrarme</button>
+                </form>
+            </div>
+            <div class="text-center mt-6">
+                <span id="toggle-auth-link" class="text-indigo-400 hover:text-indigo-300 cursor-pointer">
+                    ¿No tienes una cuenta? Regístrate
+                </span>
+            </div>
+            <p id="loading-auth" class="text-center mt-4 text-indigo-400 hidden">Cargando...</p>
+        </div>
+
+        <!-- Vista del Dashboard -->
+        <div id="dashboard-view" class="hidden">
+            <header class="flex justify-between items-center mb-6">
+                <h2 class="text-3xl font-bold">Dashboard</h2>
+                <div class="flex space-x-2">
+                    <button id="deposit-btn" class="btn btn-primary">Recargar</button>
+                    <button id="logout-btn" class="btn btn-secondary">Cerrar Sesión</button>
+                </div>
+            </header>
+
+            <!-- Sección de información del usuario -->
+            <div class="card p-6 mb-6">
+                <div class="flex items-center space-x-4 mb-4">
+                    <div class="w-12 h-12 bg-indigo-500 rounded-full flex items-center justify-center text-xl font-bold">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                        </svg>
+                    </div>
+                    <div>
+                        <p class="text-sm text-gray-400">ID de Usuario</p>
+                        <p id="user-id-display" class="font-mono text-xs md:text-sm break-all"></p>
+                    </div>
+                </div>
+                <div class="flex flex-col md:flex-row md:justify-between md:items-center">
+                    <div class="flex-1 mb-4 md:mb-0">
+                        <p class="text-sm font-medium text-gray-400">Balance Total</p>
+                        <p id="balance-display" class="text-4xl font-extrabold text-green-400 mt-1">$0.00</p>
+                    </div>
+                    <div class="flex-1">
+                        <p class="text-sm font-medium text-gray-400">Rendimiento Diario (4%)</p>
+                        <p id="daily-yield-display" class="text-xl font-bold mt-1 text-green-300">$0.00</p>
+                    </div>
+                </div>
+                <button id="collect-yield-btn" class="btn btn-primary w-full mt-6">
+                    Recolectar Rendimientos
+                </button>
+            </div>
+
+            <!-- Sección de fluctuaciones de criptoactivos -->
+            <div class="card p-6 mb-6">
+                <h3 class="text-2xl font-bold mb-4">Mercado de Criptoactivos</h3>
+                <div id="crypto-market" class="space-y-4">
+                    <div class="flex justify-between items-center pb-2 border-b border-gray-600">
+                        <div class="flex items-center space-x-2">
+                            <svg class="w-6 h-6 text-yellow-400" fill="currentColor" viewBox="0 0 24 24"><path d="M12 0c-6.627 0-12 5.373-12 12s5.373 12 12 12 12-5.373 12-12-5.373-12-12-12zm-2.993 15.356c-.958-.337-1.144-.881-1.144-1.205 0-.171.018-.363.158-.707.03-.075.074-.15.118-.225l.406-.694.019-.033c.094-.158.204-.316.353-.518.307-.406.495-.53.79-.53.475 0 .736.326.736.852 0 .526-.261.852-.736.852-.27 0-.585-.145-.732-.266l-.014.016-.017.02c-.22.18-.328.324-.328.455 0 .151.109.324.455.568.518.363 1.157.653 1.838.653 1.054 0 2.227-.893 2.227-2.31 0-1.554-1.282-2.327-2.839-2.327-1.897 0-3.321 1.077-3.321 2.915 0 1.637 1.082 2.684 2.821 3.264zm3.003-7.519c-.838 0-1.295-.53-1.295-1.111 0-.544.456-1.112 1.295-1.112.838 0 1.295.568 1.295 1.112 0 .581-.457 1.111-1.295 1.111z" /></svg>
+                            <span class="text-lg font-semibold">Bitcoin</span>
+                        </div>
+                        <div>
+                            <span id="btc-price" class="text-lg font-bold"></span>
+                            <span id="btc-change" class="text-sm ml-2"></span>
+                        </div>
+                    </div>
+                    <div class="flex justify-between items-center pb-2 border-b border-gray-600">
+                        <div class="flex items-center space-x-2">
+                            <svg class="w-6 h-6 text-gray-400" fill="currentColor" viewBox="0 0 24 24"><path d="M12 0c-6.627 0-12 5.373-12 12s5.373 12 12 12 12-5.373 12-12-5.373-12-12-12zm-1.267 17.558l-1.076-2.583 2.378-2.522 1.072 2.571-2.374 2.534zm3.906-4.148l2.25-2.261-2.348-2.365-2.253 2.258 2.351 2.368zm-5.46-5.875l-2.255 2.254 2.364 2.361 2.247-2.248-2.356-2.367zm.006 7.636l2.316 2.328 2.253-2.253-2.327-2.336-2.242 2.261zm-1.018-7.794l2.253-2.251 2.377 2.544-2.256 2.255-2.374-2.548z" /></svg>
+                            <span class="text-lg font-semibold">Ethereum</span>
+                        </div>
+                        <div>
+                            <span id="eth-price" class="text-lg font-bold"></span>
+                            <span id="eth-change" class="text-sm ml-2"></span>
+                        </div>
+                    </div>
+                    <div class="flex justify-between items-center pb-2 border-b border-gray-600">
+                        <div class="flex items-center space-x-2">
+                            <svg class="w-6 h-6 text-green-400" fill="currentColor" viewBox="0 0 24 24"><path d="M12 0c-6.627 0-12 5.373-12 12s5.373 12 12 12 12-5.373 12-12-5.373-12-12-12zm-3.693 8.328c.362 0 .657.294.657.657v6.62c0 .362-.295.657-.657.657s-.657-.295-.657-.657v-6.62c0-.363.295-.657.657-.657zm4.276 0c.362 0 .657.294.657.657v6.62c0 .362-.295.657-.657.657s-.657-.295-.657-.657v-6.62c0-.363.295-.657.657-.657zm4.248 0c.362 0 .657.294.657.657v6.62c0 .362-.295.657-.657.657s-.657-.295-.657-.657v-6.62c0-.363.295-.657.657-.657zm-11.458 4.672c-.825 0-1.5-.675-1.5-1.5s.675-1.5 1.5-1.5h1.258l-2.023-4.045c-.23-.46-.02-.99.44-.99h5.132c.362 0 .657.294.657.657v.292c0 .363-.295.657-.657.657h-3.64l2.023 4.045c.23.46.02.99-.44.99h-5.132zm1.611 1.996l-1.611 3.222c-.22.44-.028.956.41.956h4.51c.362 0 .657-.294.657-.657v-.292c0-.363-.295-.657-.657-.657h-3.099l1.611-3.222c.22-.44.028-.956-.41-.956h-4.51z" /></svg>
+                            <span class="text-lg font-semibold">Solana</span>
+                        </div>
+                        <div>
+                            <span id="sol-price" class="text-lg font-bold"></span>
+                            <span id="sol-change" class="text-sm ml-2"></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sección de planes de inversión -->
+            <div class="mb-6">
+                <h3 class="text-2xl font-bold mb-4">Planes de Inversión</h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="card p-6">
+                        <h4 class="text-xl font-bold mb-2">Plan Cripto</h4>
+                        <p class="text-gray-400 mb-2">Invierte desde $2 USD</p>
+                        <p class="text-gray-400">Rendimiento del 4% diario</p>
+                    </div>
+                    <div class="card p-6">
+                        <h4 class="text-xl font-bold mb-2">Plan Nequi</h4>
+                        <p class="text-gray-400 mb-2">Invierte desde 10.000 COP</p>
+                        <p class="text-gray-400">Rendimiento del 4% diario</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sección de transacciones recientes -->
+            <div class="card p-6">
+                <h3 class="text-2xl font-bold mb-4">Transacciones Recientes</h3>
+                <div id="transactions-list" class="space-y-4">
+                    <!-- Las transacciones se renderizarán aquí -->
+                    <div class="text-gray-400 text-center">No hay transacciones todavía.</div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Vista de Recarga (Depósito) -->
+        <div id="deposit-view" class="card p-8 hidden w-full max-w-lg mx-auto">
+            <h2 class="text-2xl font-bold mb-6 text-center">Recargar Cuenta</h2>
+            <div class="space-y-6">
+                <div class="card p-4">
+                    <h3 class="font-semibold mb-2 text-xl">Recarga con Nequi</h3>
+                    <p class="text-sm mb-2 text-gray-400">Envía a la siguiente cuenta:</p>
+                    <div class="flex items-center space-x-4 mb-2">
+                        <img src="https://api.qrserver.com/v1/create-qr-code/?size=100x100&data=3042427166" alt="QR Nequi" class="w-24 h-24 rounded-lg">
+                        <p class="font-mono text-lg font-bold">3042427166</p>
+                    </div>
+                </div>
+                <div class="card p-4">
+                    <h3 class="font-semibold mb-2 text-xl">Recarga con Cripto</h3>
+                    <p class="text-sm mb-2 text-gray-400">Utiliza estas direcciones para depositar en BTC o TRX.</p>
+                    <p class="font-bold text-sm mb-1">BTC Dirección:</p>
+                    <p class="font-mono text-xs break-all">13FnpLRTAgiCP2PK24cSPe8ZspKs9ghMRK</p>
+                    <p class="font-bold text-sm mt-4 mb-1">TRX Dirección:</p>
+                    <p class="font-mono text-xs break-all">TN7G3QMzrMmAFWcPnjrutMpZe2SvZPBLGq</p>
+                </div>
+            </div>
+            <form id="deposit-form" class="mt-8">
+                <div class="mb-4">
+                    <label class="block text-sm font-medium mb-1" for="deposit-amount">Monto a Recargar</label>
+                    <input class="input" id="deposit-amount" type="number" placeholder="Ej: 10000 COP o 2 USD" required min="2">
+                </div>
+                <div class="mb-6">
+                    <label class="block text-sm font-medium mb-1" for="deposit-method">Método de Pago</label>
+                    <select class="input" id="deposit-method" required>
+                        <option value="">Selecciona un método</option>
+                        <option value="nequi">Nequi</option>
+                        <option value="btc">BTC</option>
+                        <option value="trx">TRX</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-primary w-full">Confirmar Recarga</button>
+            </form>
+            <button id="back-to-dashboard-btn" class="text-sm mt-4 text-gray-400 hover:underline">Volver al Dashboard</button>
+        </div>
+
+    </div>
+
+    <!-- Firebase SDKs -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, signInWithCustomToken, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, getDoc, setDoc, onSnapshot, collection, addDoc, query, orderBy, getDocs } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Variables de entorno proporcionadas por la plataforma
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        const firebaseConfig = JSON.parse(typeof __firebase_config !== 'undefined' ? __firebase_config : '{}');
+        const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+
+        // Inicializar Firebase
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        // Referencias del DOM
+        const authView = document.getElementById('auth-view');
+        const dashboardView = document.getElementById('dashboard-view');
+        const depositView = document.getElementById('deposit-view');
+        const loginForm = document.getElementById('login-form');
+        const registerForm = document.getElementById('register-form');
+        const toggleAuthLink = document.getElementById('toggle-auth-link');
+        const loginFormContainer = document.getElementById('login-form-container');
+        const registerFormContainer = document.getElementById('register-form-container');
+        const loadingAuth = document.getElementById('loading-auth');
+        const depositBtn = document.getElementById('deposit-btn');
+        const logoutBtn = document.getElementById('logout-btn');
+        const depositForm = document.getElementById('deposit-form');
+        const backToDashboardBtn = document.getElementById('back-to-dashboard-btn');
+        const forgotPasswordLink = document.getElementById('forgot-password-link');
+        const userIdDisplay = document.getElementById('user-id-display');
+        const balanceDisplay = document.getElementById('balance-display');
+        const dailyYieldDisplay = document.getElementById('daily-yield-display');
+        const collectYieldBtn = document.getElementById('collect-yield-btn');
+        const transactionsList = document.getElementById('transactions-list');
+        const messageModal = document.getElementById('message-modal');
+        const messageTitle = document.getElementById('message-title');
+        const messageText = document.getElementById('message-text');
+
+        // Referencias del DOM para fluctuaciones
+        const btcPriceEl = document.getElementById('btc-price');
+        const btcChangeEl = document.getElementById('btc-change');
+        const ethPriceEl = document.getElementById('eth-price');
+        const ethChangeEl = document.getElementById('eth-change');
+        const solPriceEl = document.getElementById('sol-price');
+        const solChangeEl = document.getElementById('sol-change');
+
+        // Variables de estado
+        let currentUser = null;
+        let unsubscribeUserDoc = null;
+        let unsubscribeTransactions = null;
+        let cryptoData = {
+            btc: { price: 108536, change: 0 },
+            eth: { price: 4455, change: 0 },
+            sol: { price: 200, change: 0 }
+        };
+
+        // --- Funciones de la Interfaz de Usuario ---
+
+        function showView(viewId) {
+            authView.classList.add('hidden');
+            dashboardView.classList.add('hidden');
+            depositView.classList.add('hidden');
+            document.getElementById(viewId).classList.remove('hidden');
+        }
+
+        function showMessageModal(title, text) {
+            messageTitle.textContent = title;
+            messageText.textContent = text;
+            messageModal.classList.remove('hidden');
+        }
+
+        function hideMessageModal() {
+            messageModal.classList.add('hidden');
+        }
+
+        // --- Lógica de Autenticación y Datos ---
+
+        async function initAuthAndData() {
+            // Intentar autenticación con el token proporcionado
+            if (initialAuthToken) {
+                try {
+                    await signInWithCustomToken(auth, initialAuthToken);
+                } catch (error) {
+                    console.error("Error al iniciar sesión con token personalizado:", error);
+                    await signInAnonymously(auth);
+                }
+            } else {
+                await signInAnonymously(auth);
+            }
+        }
+
+        onAuthStateChanged(auth, async (user) => {
+            if (user) {
+                currentUser = user;
+                userIdDisplay.textContent = currentUser.uid;
+                // Procesar rendimientos antes de mostrar el dashboard
+                await processDailyYields(currentUser.uid);
+                showView('dashboard-view');
+                await setupDataListeners(currentUser.uid);
+            } else {
+                currentUser = null;
+                // Desuscribirse de los listeners al cerrar sesión
+                if (unsubscribeUserDoc) unsubscribeUserDoc();
+                if (unsubscribeTransactions) unsubscribeTransactions();
+                showView('auth-view');
+                loadingAuth.classList.add('hidden');
+            }
+        });
+
+        async function setupDataListeners(uid) {
+            const userDocRef = doc(db, `artifacts/${appId}/users/${uid}/user_data/profile`);
+            const transactionsCollectionRef = collection(db, `artifacts/${appId}/users/${uid}/transactions`);
+
+            // Listener para el documento del usuario
+            if (unsubscribeUserDoc) unsubscribeUserDoc();
+            unsubscribeUserDoc = onSnapshot(userDocRef, (docSnap) => {
+                if (docSnap.exists()) {
+                    const data = docSnap.data();
+                    const balance = data.balance || 0;
+                    balanceDisplay.textContent = `$${balance.toFixed(2)}`;
+                    dailyYieldDisplay.textContent = `$${(balance * 0.04).toFixed(2)}`;
+                } else {
+                    // Si el documento no existe, crear uno inicial
+                    setDoc(userDocRef, { balance: 0, lastYieldCollection: new Date() }).catch(e => console.error("Error al crear perfil de usuario:", e));
+                }
+            }, (error) => {
+                console.error("Error en el listener del perfil del usuario:", error);
+            });
+
+            // Listener para las transacciones
+            if (unsubscribeTransactions) unsubscribeTransactions();
+            const q = query(transactionsCollectionRef);
+            unsubscribeTransactions = onSnapshot(q, (snapshot) => {
+                transactionsList.innerHTML = '';
+                if (snapshot.empty) {
+                    transactionsList.innerHTML = '<div class="text-gray-400 text-center">No hay transacciones todavía.</div>';
+                    return;
+                }
+                snapshot.forEach((doc) => {
+                    const transaction = doc.data();
+                    const transactionElement = document.createElement('div');
+                    transactionElement.className = 'card p-4 flex justify-between items-center';
+                    transactionElement.innerHTML = `
+                        <div>
+                            <p class="font-bold">${transaction.type}</p>
+                            <p class="text-sm text-gray-400">${new Date(transaction.date.seconds * 1000).toLocaleString()}</p>
+                        </div>
+                        <p class="font-bold ${transaction.amount >= 0 ? 'text-green-400' : 'text-red-400'}">
+                            ${transaction.amount >= 0 ? '+' : ''}${transaction.amount.toFixed(2)} ${transaction.currency || 'USD'}
+                        </p>
+                    `;
+                    transactionsList.prepend(transactionElement);
+                });
+            }, (error) => {
+                console.error("Error en el listener de transacciones:", error);
+            });
+        }
+
+        async function processDailyYields(uid) {
+            const userDocRef = doc(db, `artifacts/${appId}/users/${uid}/user_data/profile`);
+            const userDoc = await getDoc(userDocRef);
+
+            if (userDoc.exists()) {
+                const data = userDoc.data();
+                let currentBalance = data.balance || 0;
+                let lastCollectionDate = data.lastYieldCollection ? data.lastYieldCollection.toDate() : new Date();
+                const now = new Date();
+                const oneDay = 24 * 60 * 60 * 1000; // milisegundos en un día
+                let daysPassed = Math.floor((now.getTime() - lastCollectionDate.getTime()) / oneDay);
+
+                if (daysPassed > 0 && currentBalance > 0) {
+                    let totalYield = 0;
+                    let tempBalance = currentBalance;
+
+                    for (let i = 0; i < daysPassed; i++) {
+                        const dailyYield = tempBalance * 0.04;
+                        tempBalance += dailyYield;
+                        totalYield += dailyYield;
+                    }
+
+                    const newBalance = currentBalance + totalYield;
+
+                    // Actualizar el documento del usuario en una sola operación
+                    await setDoc(userDocRef, {
+                        balance: newBalance,
+                        lastYieldCollection: now
+                    }, { merge: true });
+
+                    // Registrar la transacción de rendimiento en Firestore
+                    const transactionsCollectionRef = collection(db, `artifacts/${appId}/users/${uid}/transactions`);
+                    await addDoc(transactionsCollectionRef, {
+                        type: 'Rendimiento Diario Automático',
+                        amount: totalYield,
+                        method: 'automático',
+                        date: new Date(),
+                        currency: 'USD'
+                    });
+                    
+                    console.log(`Rendimientos procesados: $${totalYield.toFixed(2)} agregados al balance.`);
+                }
+            }
+        }
+
+        // --- Lógica de fluctuación de criptoactivos ---
+        function updateCryptoPrices() {
+            // Genera una fluctuación aleatoria
+            function getRandomChange() {
+                const change = (Math.random() - 0.5) * 5; // Fluctuación de -2.5% a 2.5%
+                return parseFloat(change.toFixed(2));
+            }
+
+            // Actualiza los datos y el DOM para un activo específico
+            function updateCrypto(id, priceEl, changeEl) {
+                const change = getRandomChange();
+                const newPrice = cryptoData[id].price * (1 + change / 100);
+                
+                cryptoData[id].price = newPrice;
+                cryptoData[id].change = change;
+
+                priceEl.textContent = `$${newPrice.toFixed(2)}`;
+                changeEl.textContent = `${change.toFixed(2)}%`;
+                changeEl.classList.remove('text-green-400', 'text-red-400');
+                changeEl.classList.add(change >= 0 ? 'text-green-400' : 'text-red-400');
+            }
+
+            updateCrypto('btc', btcPriceEl, btcChangeEl);
+            updateCrypto('eth', ethPriceEl, ethChangeEl);
+            updateCrypto('sol', solPriceEl, solChangeEl);
+        }
+
+        // Iniciar la actualización de precios cada 5 segundos
+        setInterval(updateCryptoPrices, 5000);
+        updateCryptoPrices(); // Llamada inicial para mostrar los precios
+
+        // --- Manejadores de Eventos ---
+
+        toggleAuthLink.addEventListener('click', () => {
+            const isLogin = loginFormContainer.classList.contains('hidden');
+            if (isLogin) {
+                loginFormContainer.classList.remove('hidden');
+                registerFormContainer.classList.add('hidden');
+                toggleAuthLink.textContent = '¿No tienes una cuenta? Regístrate';
+            } else {
+                loginFormContainer.classList.add('hidden');
+                registerFormContainer.classList.remove('hidden');
+                toggleAuthLink.textContent = '¿Ya tienes una cuenta? Inicia Sesión';
+            }
+        });
+
+        loginForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            loadingAuth.classList.remove('hidden');
+            const email = document.getElementById('login-email').value;
+            const password = document.getElementById('login-password').value;
+            try {
+                await signInWithEmailAndPassword(auth, email, password);
+                showMessageModal('¡Éxito!', 'Sesión iniciada correctamente.');
+            } catch (error) {
+                console.error("Error de inicio de sesión:", error);
+                let message = 'Error al iniciar sesión. Por favor, revisa tus credenciales y tu conexión.';
+                if (error.code === 'auth/invalid-email' || error.code === 'auth/user-not-found') {
+                    message = 'Correo o contraseña incorrectos.';
+                } else if (error.code === 'auth/wrong-password') {
+                    message = 'La contraseña es incorrecta.';
+                } else if (error.code === 'auth/network-request-failed') {
+                    message = 'No se pudo conectar. Revisa tu conexión a internet.';
+                }
+                showMessageModal('Error', message);
+            } finally {
+                loadingAuth.classList.add('hidden');
+            }
+        });
+
+        registerForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            loadingAuth.classList.remove('hidden');
+            const email = document.getElementById('register-email').value;
+            const password = document.getElementById('register-password').value;
+            const phone = document.getElementById('register-phone').value;
+            try {
+                const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+                // Guardar datos adicionales del usuario
+                const userDocRef = doc(db, `artifacts/${appId}/users/${userCredential.user.uid}/user_data/profile`);
+                await setDoc(userDocRef, {
+                    email: email,
+                    phone: phone,
+                    balance: 0,
+                    lastYieldCollection: new Date()
+                });
+                showMessageModal('¡Éxito!', 'Registro completado. ¡Bienvenido a InvestaFlow!');
+            } catch (error) {
+                console.error("Error de registro:", error);
+                let message = 'Error al registrarse. Por favor, inténtalo de nuevo.';
+                if (error.code === 'auth/email-already-in-use') {
+                    message = 'El correo ya está en uso. Intenta iniciar sesión.';
+                } else if (error.code === 'auth/weak-password') {
+                    message = 'La contraseña debe tener al menos 6 caracteres.';
+                }
+                showMessageModal('Error', message);
+            } finally {
+                loadingAuth.classList.add('hidden');
+            }
+        });
+
+        forgotPasswordLink.addEventListener('click', async (e) => {
+            e.preventDefault();
+            const email = document.getElementById('login-email').value;
+            if (!email) {
+                showMessageModal('Atención', 'Por favor, ingresa tu correo electrónico en el campo de inicio de sesión.');
+                return;
+            }
+            try {
+                await sendPasswordResetEmail(auth, email);
+                showMessageModal('¡Correo Enviado!', 'Se ha enviado un correo para restablecer tu contraseña. Revisa tu bandeja de entrada.');
+            } catch (error) {
+                console.error("Error de restablecimiento de contraseña:", error);
+                let message = 'Error al enviar el correo.';
+                if (error.code === 'auth/invalid-email' || error.code === 'auth/user-not-found') {
+                    message = 'El correo no es válido o no está registrado.';
+                }
+                showMessageModal('Error', message);
+            }
+        });
+
+        depositBtn.addEventListener('click', () => {
+            showView('deposit-view');
+        });
+
+        backToDashboardBtn.addEventListener('click', () => {
+            showView('dashboard-view');
+        });
+
+        logoutBtn.addEventListener('click', async () => {
+            try {
+                await auth.signOut();
+                showMessageModal('Sesión Cerrada', 'Has cerrado sesión correctamente.');
+            } catch (error) {
+                console.error("Error al cerrar sesión:", error);
+                showMessageModal('Error', 'No se pudo cerrar la sesión.');
+            }
+        });
+
+        depositForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!currentUser) {
+                showMessageModal('Error', 'Debes iniciar sesión para recargar.');
+                return;
+            }
+
+            const amount = parseFloat(document.getElementById('deposit-amount').value);
+            const method = document.getElementById('deposit-method').value;
+
+            if (isNaN(amount) || amount <= 0) {
+                showMessageModal('Error', 'Por favor, ingresa un monto válido.');
+                return;
+            }
+
+            try {
+                const userDocRef = doc(db, `artifacts/${appId}/users/${currentUser.uid}/user_data/profile`);
+                const userDoc = await getDoc(userDocRef);
+                const currentBalance = userDoc.exists() ? userDoc.data().balance : 0;
+                
+                const newBalance = currentBalance + amount;
+                await setDoc(userDocRef, { balance: newBalance }, { merge: true });
+
+                // Registrar transacción de recarga
+                const transactionsCollectionRef = collection(db, `artifacts/${appId}/users/${currentUser.uid}/transactions`);
+                const transactionId = (await addDoc(transactionsCollectionRef, {
+                    type: 'Recarga',
+                    amount: amount,
+                    method: method,
+                    date: new Date(),
+                    currency: method === 'nequi' ? 'COP' : 'USD'
+                })).id;
+
+                showMessageModal('¡Recarga Exitosa!', `Tu recarga de ${amount} ha sido confirmada.
+                \nTu nuevo balance es: $${newBalance.toFixed(2)}.
+                \nID de ticket: ${transactionId}`);
+                showView('dashboard-view');
+            } catch (error) {
+                console.error("Error al procesar la recarga:", error);
+                showMessageModal('Error', 'Ocurrió un error al procesar tu recarga. Inténtalo de nuevo.');
+            }
+        });
+
+        collectYieldBtn.addEventListener('click', async () => {
+            if (!currentUser) {
+                showMessageModal('Error', 'Debes iniciar sesión para recolectar rendimientos.');
+                return;
+            }
+
+            try {
+                const userDocRef = doc(db, `artifacts/${appId}/users/${currentUser.uid}/user_data/profile`);
+                const userDoc = await getDoc(userDocRef);
+                
+                if (userDoc.exists()) {
+                    const data = userDoc.data();
+                    const currentBalance = data.balance || 0;
+                    const dailyYield = currentBalance * 0.04;
+
+                    if (dailyYield > 0) {
+                        const newBalance = currentBalance + dailyYield;
+                        await setDoc(userDocRef, { balance: newBalance }, { merge: true });
+
+                        // Registrar transacción de rendimiento
+                        const transactionsCollectionRef = collection(db, `artifacts/${appId}/users/${currentUser.uid}/transactions`);
+                        await addDoc(transactionsCollectionRef, {
+                            type: 'Rendimiento Diario',
+                            amount: dailyYield,
+                            method: 'automático',
+                            date: new Date(),
+                            currency: 'USD'
+                        });
+
+                        showMessageModal('¡Rendimientos Recolectados!', `Se han agregado $${dailyYield.toFixed(2)} a tu balance.`);
+                    } else {
+                        showMessageModal('Atención', 'No tienes balance para generar rendimientos.');
+                    }
+                }
+            } catch (error) {
+                console.error("Error al recolectar rendimientos:", error);
+                showMessageModal('Error', 'Ocurrió un error al recolectar los rendimientos.');
+            }
+        });
+
+        // Iniciar la aplicación
+        window.onload = function() {
+            initAuthAndData();
+        };
+
+    </script>
+</body>
+</html>
